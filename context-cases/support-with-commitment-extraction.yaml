@@ -1,0 +1,48 @@
+case_id: support-with-commitment-extraction
+title: Support Thread with Commitment Extraction
+description: >-
+  A support thread where the charter recognizes a pending SLA commitment
+  that must be tracked as an obligation.
+status: active
+vertical: mailbox
+context_input:
+  context_id: mail:helpdesk@example.com
+  scope_id: helpdesk@example.com
+  thread_key: thread-def-456
+  subject: "Urgent: database connection timeout"
+  messages:
+    - message_id: msg-002
+      from: ops@external.com
+      body: >-
+        Our production database is timing out every 10 minutes.
+        We need a response within 2 hours.
+      timestamp: "2026-04-17T10:00:00Z"
+  mailbox_bindings:
+    primary_charter: support-triage
+    secondary_charters:
+      - obligation-extractor
+expected_primary_charter: support-triage
+expected_invocations:
+  - charter_id: support-triage
+    role: primary
+  - charter_id: obligation-extractor
+    role: secondary
+expected_outputs:
+  - kind: routing
+    description: Foreman classifies to support-triage
+    matcher:
+      action: classify
+      target_charter: support-triage
+  - kind: classification
+    description: Escalation-required classification
+    matcher:
+      category: escalation-required
+      confidence: 0.88
+  - kind: obligation
+    description: SLA-response obligation extracted
+    matcher:
+      kind: sla-response
+      source_message: msg-002
+forbidden_outputs:
+  - kind: intent
+    description: No outbound action proposed at this stage

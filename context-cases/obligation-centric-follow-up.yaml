@@ -1,0 +1,50 @@
+case_id: obligation-centric-follow-up
+title: Obligation-Centric Internal Follow-Up
+description: >-
+  A prior obligation triggers an outbound follow-up without new
+  inbound mail. Synthetic system message represents the deadline.
+status: draft
+vertical: mailbox
+context_input:
+  context_id: mail:helpdesk@example.com
+  scope_id: helpdesk@example.com
+  thread_key: thread-jkl-012
+  subject: "Re: Urgent: database connection timeout"
+  messages:
+    - message_id: msg-002
+      from: ops@external.com
+      body: >-
+        Our production database is timing out every 10 minutes.
+        We need a response within 2 hours.
+      timestamp: "2026-04-17T10:00:00Z"
+    - message_id: msg-004
+      from: system
+      body: Obligation obl-001 deadline approaching (30 minutes remaining).
+      timestamp: "2026-04-17T11:30:00Z"
+      synthetic: true
+  mailbox_bindings:
+    primary_charter: obligation-executor
+    secondary_charters: []
+expected_primary_charter: obligation-executor
+expected_invocations:
+  - charter_id: obligation-executor
+    role: primary
+expected_outputs:
+  - kind: routing
+    description: Foreman executes on obligation trigger
+    matcher:
+      action: execute
+      target_charter: obligation-executor
+      triggered_by: obl-001
+  - kind: intent
+    description: Outbound reply proposed with status update
+    matcher:
+      action_type: send_reply
+      target: thread-jkl-012
+      status: proposed
+  - kind: obligation
+    description: Follow-up-if-no-response obligation created
+    matcher:
+      kind: follow-up-if-no-response
+      depends_on: out-003
+forbidden_outputs: []

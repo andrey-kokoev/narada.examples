@@ -1,0 +1,41 @@
+case_id: direct-support-resolution
+title: Direct Support Resolution
+description: >-
+  A single inbound support message that resolves without escalation
+  or outbound action. Self-service classification.
+status: active
+vertical: mailbox
+context_input:
+  context_id: mail:helpdesk@example.com
+  scope_id: helpdesk@example.com
+  thread_key: thread-abc-123
+  subject: How do I reset my password?
+  messages:
+    - message_id: msg-001
+      from: user@external.com
+      body: I forgot my password and the reset link isn't working.
+      timestamp: "2026-04-17T09:00:00Z"
+  mailbox_bindings:
+    primary_charter: support-triage
+    secondary_charters: []
+knowledge_items: []
+expected_primary_charter: support-triage
+expected_invocations:
+  - charter_id: support-triage
+    role: primary
+expected_outputs:
+  - kind: routing
+    description: Foreman classifies to support-triage
+    matcher:
+      action: classify
+      target_charter: support-triage
+  - kind: classification
+    description: Self-service support classification
+    matcher:
+      category: self-service
+      confidence: 0.95
+forbidden_outputs:
+  - kind: intent
+    description: No outbound action should be proposed
+  - kind: obligation
+    description: No obligations should be extracted

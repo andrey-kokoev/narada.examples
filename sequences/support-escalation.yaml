@@ -1,0 +1,113 @@
+sequence_id: support-escalation
+title: Support Escalation Sequence
+description: >-
+  A context that starts as self-service, then escalates across steps:
+  initial contact → follow-up failure → engineering resolution.
+status: active
+vertical: mailbox
+base_context:
+  context_id: mail:helpdesk@example.com
+  scope_id: helpdesk@example.com
+  expected_primary_charter: support-triage
+steps:
+  - step: 1
+    name: initial-contact
+    trigger: New inbound support message
+    context_input:
+      context_id: mail:helpdesk@example.com
+      scope_id: helpdesk@example.com
+      thread_key: thread-mno-345
+      subject: API key not working
+      messages:
+        - message_id: msg-005
+          from: dev@external.com
+          body: My API key returns 401. I just generated it this morning.
+          timestamp: "2026-04-17T08:00:00Z"
+    expected_outputs:
+      - kind: routing
+        description: Foreman classifies to support-triage
+        matcher:
+          action: classify
+          target_charter: support-triage
+      - kind: intent
+        description: Reply with self-service guidance proposed
+        matcher:
+          action_type: send_reply
+          draft_body: "Please verify your key is copied without whitespace."
+          status: proposed
+
+  - step: 2
+    name: follow-up-failure
+    trigger: User reports self-service did not work
+    context_input:
+      context_id: mail:helpdesk@example.com
+      scope_id: helpdesk@example.com
+      thread_key: thread-mno-345
+      subject: API key not working
+      messages:
+        - message_id: msg-005
+          from: dev@external.com
+          body: My API key returns 401. I just generated it this morning.
+          timestamp: "2026-04-17T08:00:00Z"
+        - message_id: msg-006
+          from: dev@external.com
+          body: I checked — still 401. The key looks correct.
+          timestamp: "2026-04-17T09:15:00Z"
+    expected_outputs:
+      - kind: routing
+        description: Foreman escalates to engineering
+        matcher:
+          action: escalate
+          target_charter: engineering-escalation
+          reason: self-service resolution failed
+      - kind: intent
+        description: Engineering ticket created
+        matcher:
+          action_type: create_ticket
+          target: ENG-2026-0417
+          status: proposed
+      - kind: obligation
+        description: SLA response obligation
+        matcher:
+          kind: sla-response
+          deadline: "2026-04-17T11:15:00Z"
+
+  - step: 3
+    name: engineering-response
+    trigger: Engineering team resolves the issue
+    context_input:
+      context_id: mail:helpdesk@example.com
+      scope_id: helpdesk@example.com
+      thread_key: thread-mno-345
+      subject: API key not working
+      messages:
+        - message_id: msg-005
+          from: dev@external.com
+          body: My API key returns 401. I just generated it this morning.
+          timestamp: "2026-04-17T08:00:00Z"
+        - message_id: msg-006
+          from: dev@external.com
+          body: I checked — still 401. The key looks correct.
+          timestamp: "2026-04-17T09:15:00Z"
+        - message_id: msg-007
+          from: eng@internal.com
+          body: Fixed — there was a provisioning lag. Key is active now.
+          timestamp: "2026-04-17T09:45:00Z"
+    expected_outputs:
+      - kind: routing
+        description: Foreman resolves the escalation
+        matcher:
+          action: resolve
+          target_charter: engineering-escalation
+      - kind: classification
+        description: Thread marked resolved
+        matcher:
+          category: resolved
+      - kind: intent
+        description: Status update reply sent
+        matcher:
+          action_type: send_reply
+          status: confirmed
+    forbidden_outputs:
+      - kind: obligation
+        description: No remaining obligations after resolution

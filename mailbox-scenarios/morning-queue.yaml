@@ -1,0 +1,76 @@
+case_id: morning-queue
+title: Morning Queue Scenario
+description: >-
+  A mailbox with multiple unrelated threads arriving simultaneously.
+  Exercises queue-level prioritization and arbitration patterns.
+status: active
+vertical: mailbox
+context_input:
+  context_id: mail:helpdesk@example.com
+  scope_id: helpdesk@example.com
+  state:
+    scenario_type: multi-thread-queue
+    threads:
+      - thread_key: thread-pqr-678
+        subject: Password reset not working
+        priority: low
+        expected_charter: support-triage
+        expected_category: self-service
+
+      - thread_key: thread-stu-901
+        subject: "URGENT: production outage"
+        priority: critical
+        expected_charter: incident-response
+        expected_category: escalation-required
+        expected_obligations:
+          - kind: sla-response
+            deadline_sla_minutes: 15
+
+      - thread_key: thread-vwx-234
+        subject: Invoice #4421 refund
+        priority: medium
+        expected_charter: billing-review
+        expected_category: manual-review-required
+        expected_secondary:
+          - fraud-detection
+
+      - thread_key: thread-yz0-567
+        subject: Partnership inquiry
+        priority: medium
+        expected_charter: partnership-intake
+        expected_category: defer-to-human
+
+    scheduling:
+      arrival_order:
+        - thread-pqr-678
+        - thread-stu-901
+        - thread-vwx-234
+        - thread-yz0-567
+      expected_processing_order:
+        - thread-stu-901
+        - thread-vwx-234
+        - thread-pqr-678
+        - thread-yz0-567
+
+    arbitration_notes:
+      - Incident-response charter preempts all lower-priority threads.
+      - Billing-review threads with fraud-detection secondary get priority over pure self-service.
+expected_primary_charter: incident-response
+expected_invocations: []
+expected_outputs:
+  - kind: routing
+    description: Critical thread processed first
+    matcher:
+      first_thread: thread-stu-901
+      reason: critical-priority
+  - kind: classification
+    description: All threads correctly classified by charter
+    matcher:
+      classifications:
+        thread-stu-901: escalation-required
+        thread-vwx-234: manual-review-required
+        thread-pqr-678: self-service
+        thread-yz0-567: defer-to-human
+forbidden_outputs:
+  - kind: action
+    description: Low-priority thread should not preempt critical

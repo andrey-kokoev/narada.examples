@@ -1,0 +1,49 @@
+case_id: conflicting-charter-recommendations
+title: Conflicting Charter Recommendations
+description: >-
+  Two secondary charters propose contradictory actions;
+  the foreman must arbitrate and select one proposal.
+status: draft
+vertical: mailbox
+context_input:
+  context_id: mail:helpdesk@example.com
+  scope_id: helpdesk@example.com
+  thread_key: thread-ghi-789
+  subject: "Refund request for invoice #4421"
+  messages:
+    - message_id: msg-003
+      from: billing@external.com
+      body: We were double-billed on invoice #4421. Please process a refund.
+      timestamp: "2026-04-17T11:00:00Z"
+  mailbox_bindings:
+    primary_charter: billing-review
+    secondary_charters:
+      - fraud-detection
+      - customer-retention
+expected_primary_charter: billing-review
+expected_invocations:
+  - charter_id: billing-review
+    role: primary
+  - charter_id: fraud-detection
+    role: secondary
+  - charter_id: customer-retention
+    role: secondary
+expected_outputs:
+  - kind: routing
+    description: Foreman arbitrates between conflicting proposals
+    matcher:
+      action: arbitrate
+      target_charter: billing-review
+  - kind: action
+    description: Manual review flag proposed
+    matcher:
+      action_type: flag
+      target: invoice-4421
+  - kind: obligation
+    description: Manual-review obligation created
+    matcher:
+      kind: manual-review
+      source_message: msg-003
+forbidden_outputs:
+  - kind: intent
+    description: No automatic approval without review
